@@ -50,23 +50,12 @@ public partial class LumenGame {
   if(Event.current.type==EventType.Repaint&&Time.unscaledTime<navigationMessageUntil) GUI.Label(new Rect(0,Screen.height-54,Screen.width,40),navigationMessage,center);
   GUI.depth=depth;
  }
- void RenderSceneView(string path){GUI.color=Color.white;GUI.contentColor=Color.white;GUI.backgroundColor=Color.white;InitStyles();title.normal.textColor=accent;heading.normal.textColor=accent;Matrix4x4 old=GUI.matrix;Rect frame=GuiFrame();float scale=frame.width/1280f;int pageIndex=System.Array.FindIndex(PageScenes, name=>path=="Assets/Scenes/UI/"+name+".unity");bool game=pageIndex<0;if(!game)DrawCavernBackdrop();GUI.matrix=Matrix4x4.TRS(new Vector3(frame.x,frame.y,0),Quaternion.identity,new Vector3(scale,scale,1));bool enabled=GUI.enabled;GUI.enabled=enabled&&!IsTransitioning&&!loadingPresentation&&path==DesiredScenePath();
+ void RenderSceneView(string path){GUI.color=Color.white;GUI.contentColor=Color.white;GUI.backgroundColor=Color.white;InitStyles();title.normal.textColor=accent;heading.normal.textColor=accent;Matrix4x4 old=GUI.matrix;Rect frame=GuiFrame();float scale=frame.width/1280f;int pageIndex=System.Array.FindIndex(PageScenes, name=>path=="Assets/Scenes/UI/"+name+".unity");bool game=pageIndex<0;if(!game&&pageIndex!=(int)MenuPage.Home)DrawCavernBackdrop();GUI.matrix=Matrix4x4.TRS(new Vector3(frame.x,frame.y,0),Quaternion.identity,new Vector3(scale,scale,1));bool enabled=GUI.enabled;GUI.enabled=enabled&&!IsTransitioning&&!loadingPresentation&&path==DesiredScenePath();
   if(started&&!paused&&!lost&&!won)DrawHUD();
-  else{switch((MenuPage)pageIndex){case MenuPage.Home:DrawHome();break;case MenuPage.Characters:DrawCharacters();break;case MenuPage.Maps:DrawMaps();break;case MenuPage.Stages:DrawStages();break;case MenuPage.Settings:DrawSettings();break;case MenuPage.Controls:DrawControlsSettings();break;case MenuPage.Pause:DrawPause();break;case MenuPage.Result:DrawResult();break;}}
+  else{switch((MenuPage)pageIndex){case MenuPage.Characters:DrawCharacters();break;case MenuPage.Maps:DrawMaps();break;case MenuPage.Stages:DrawStages();break;case MenuPage.Settings:DrawSettings();break;case MenuPage.Controls:DrawControlsSettings();break;case MenuPage.Pause:DrawPause();break;case MenuPage.Result:DrawResult();break;}}
   GUI.enabled=enabled;GUI.matrix=old;
  }
- void DrawHUD(){Fill(new Rect(0,0,1280,58),panel);GUI.Label(new Rect(20,11,325,38),SelectedHero.Name+"  "+new string('●',Mathf.Max(0,hp))+new string('○',Mathf.Max(0,SelectedHero.Health-hp)),label);GUI.Label(new Rect(355,14,395,35),CurrentMap.Name+"  •  Màn "+((stage-1)%MapCatalog.StagesPerRegion+1),small);GUI.Label(new Rect(840,10,340,38),"Tinh thể "+CollectedGems()+"/"+items.Count+"  •  Điểm "+score,label);if(Btn(new Rect(1192,7,66,44),"II")){paused=true;ResetTouchControls();body.simulated=false;menuPage=MenuPage.Pause;SaveProgress();}
-  DrawMobileControls();
-  if(shielded)GUI.Label(new Rect(25,72,450,35),"KHIÊN ĐANG HOẠT ĐỘNG",label);
- }
- void DrawHome(){GUI.Label(new Rect(0,78,1280,78),"DREAMJUMB",title);GUI.Label(new Rect(0,160,1280,40),"HÀNH TRÌNH KHÁM PHÁ HANG ĐỘNG",center);
-  Fill(new Rect(384,218,512,344),new Color(.24f,.58f,.55f,.55f));Fill(new Rect(386,220,508,340),panel);
-  if(Btn(new Rect(420,244,440,58),"CHƠI MỚI",true)){selectedRegion=0;selectedMap=1;heroIndex=0;menuPage=MenuPage.Maps;}
-  if(Btn(new Rect(420,316,440,58),HasSave?"TIẾP TỤC":"TIẾP TỤC (CHƯA CÓ LƯU)",false,HasSave))ContinueGame();
-  if(Btn(new Rect(420,388,440,58),"CÀI ĐẶT")){settingsReturn=MenuPage.Home;menuPage=MenuPage.Settings;}
-  if(Btn(new Rect(420,460,440,58),"THOÁT GAME"))Application.Quit();
-  
- }
+ void DrawHUD(){DrawMobileControls();}
  void DrawCharacters(){Header("BƯỚC 3 / NHÂN VẬT","Chọn nhân vật",MapCatalog.All[selectedMap-1].Name+"  •  E: kỹ năng");
   for(int i=0;i<HeroCatalog.All.Length;i++){var h=HeroCatalog.All[i];float x=64+i*294;Rect card=new Rect(x,190,270,385);Fill(card,panel);Fill(new Rect(x,190,270,4),i==heroIndex?h.Accent:new Color(.18f,.32f,.39f));
    var sprite=Resources.Load<Sprite>("Lumen/Characters/"+h.Id+"/Run_0");if(!sprite)sprite=heroFrames[0];if(sprite)GUI.DrawTexture(new Rect(x+82,210,106,135),sprite.texture,ScaleMode.ScaleToFit);
@@ -113,9 +102,9 @@ public partial class LumenGame {
   if(Btn(new Rect(64,630,190,55),"QUAY LẠI")){StoreSettings();menuPage=settingsReturn;}if(Btn(new Rect(912,630,304,55),"TÙY CHỈNH ĐIỀU KHIỂN",true)){StoreSettings();menuPage=MenuPage.Controls;}
  }
  float VolumeSlider(string name,float v,float y){GUI.Label(new Rect(90,y,420,36),name+"   "+Mathf.RoundToInt(v*100)+"%",label);float next=GUI.HorizontalSlider(new Rect(90,y+44,485,24),v,0,1);if(!Mathf.Approximately(v,next)){if(name=="Tổng")masterVolume=next;else if(name=="Nhạc nền")musicVolume=next;else sfxVolume=next;StoreSettings();}return next;}
- void DrawPause(){Header("PHIÊU LƯU / TẠM DỪNG","Tạm dừng",CurrentMap.Name+"  •  "+SelectedHero.Name);Fill(new Rect(385,202,510,405),panel);if(Btn(new Rect(420,230,440,58),"TIẾP TỤC",true)){paused=false;}if(Btn(new Rect(420,303,440,58),"CÀI ĐẶT")){settingsReturn=MenuPage.Pause;menuPage=MenuPage.Settings;}if(Btn(new Rect(420,376,440,58),"CHƠI LẠI MÀN"))StartMap(stage);if(Btn(new Rect(420,449,440,58),"LƯU VÀ VỀ MENU CHÍNH"))ReturnHome();}
+ void DrawPause(){Header("PHIÊU LƯU / TẠM DỪNG","Tạm dừng",CurrentMap.Name+"  •  "+SelectedHero.Name);Fill(new Rect(385,202,510,405),panel);if(Btn(new Rect(420,230,440,58),"TIẾP TỤC",true)){paused=false;}if(Btn(new Rect(420,303,440,58),"CÀI ĐẶT")){settingsReturn=MenuPage.Pause;menuPage=MenuPage.Settings;}if(Btn(new Rect(420,376,440,58),"CHƠI LẠI MÀN"))StartMap(stage);if(Btn(new Rect(420,449,440,58),"LƯU VÀ VỀ MENU CHÍNH"))ReturnHome();if(Btn(new Rect(420,522,440,58),"LƯU GAME"))SaveManually();}
  void DrawResult(){
-  Header("PHIÊU LƯU / KẾT QUẢ",won?"Hoàn thành màn!":"Bạn đã thất bại",CurrentMap.Name+"  •  Điểm "+score);
+  Header("PHIÊU LƯU / KẾT QUẢ",won?"Hoàn thành màn!":"Bạn đã thất bại",CurrentMap.Name+"  •  Điểm "+score+"  •  Kỷ lục "+best);
   Fill(new Rect(320,185,640,446),panel);
   var stars=new GUIStyle(title){fontSize=64};stars.normal.textColor=new Color(1,.79f,.25f);
   GUI.Label(new Rect(340,200,600,90),StarText(won?resultStars:0),stars);

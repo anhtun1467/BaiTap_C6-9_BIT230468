@@ -108,7 +108,8 @@ public partial class LumenGame {
   var previousWorld = gameplayScene;
   gameplayScene = worldPath == null ? default : SceneManager.GetSceneByPath(worldPath);
   presentationScene = next;
-  if (!SceneManager.SetActiveScene(next)) throw new System.InvalidOperationException($"Cannot activate {path}");
+  if (SceneManager.GetActiveScene() != next && !SceneManager.SetActiveScene(next))
+   throw new System.InvalidOperationException($"Cannot activate {path}");
 
   // Level is a scene-owned root. Move it before unloading any prior scene.
   var owner = gameplayScene.isLoaded ? gameplayScene : next;

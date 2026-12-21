@@ -56,6 +56,7 @@ public partial class LumenGame {
   }
  }
  void LateUpdate(){
+  UpdateAssignmentCanvas();
   if(!hero||!cam)return;
   cam.orthographicSize=ViewportRules.CameraSize(cam.aspect);
   Vector3 target=CameraTarget();
