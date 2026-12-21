@@ -1,0 +1,1 @@
+Unity menu Lumen Caverns > Generate Sprite and Prefab Library creates reusable templates for player, enemy, crystal, spike, checkpoint, portal and terrain. Runtime level generation still uses LevelLayout.cs and factory scripts; these templates are provided for editor inspection / future hand-authored scenes.
