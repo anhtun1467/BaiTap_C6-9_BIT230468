@@ -21,7 +21,7 @@ public partial class LumenGame {
   if(PlayerPrefs.GetInt("Lumen.CampaignVersion",0)<2){
    int[] newIds={1,2,4,5,7,8};int migrated=0;
    for(int i=0;i<newIds.Length;i++)if((oldMask&(1<<i))!=0){migrated|=1<<(newIds[i]-1);PlayerPrefs.SetInt(StarsKey+newIds[i],1);}
-   if(HasSave){int old=PlayerPrefs.GetInt(SavePrefix+"Map",1);if(old>=1&&old<=6)PlayerPrefs.SetInt(SavePrefix+"Map",newIds[old-1]);}
+   if(PlayerPrefs.GetInt(SavePrefix+"Exists",0)==1){int old=PlayerPrefs.GetInt(SavePrefix+"Map",1);if(old>=1&&old<=6)PlayerPrefs.SetInt(SavePrefix+"Map",newIds[old-1]);}
    PlayerPrefs.SetInt("Lumen.Completed",migrated);PlayerPrefs.SetInt("Lumen.CampaignVersion",2);PlayerPrefs.Save();oldMask=migrated;
   }
   completedMask=oldMask;
