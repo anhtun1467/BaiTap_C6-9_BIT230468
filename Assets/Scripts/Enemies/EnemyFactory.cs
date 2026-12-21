@@ -1,7 +1,27 @@
 using UnityEngine;
-using System.Collections.Generic;
-public partial class LumenGame {
- class Enemy {public Rigidbody2D body;public Vector2 origin;public float phase;public SpriteRenderer sr;}
- void EnemyAt(Vector2 p){var sr=SpriteObj("Cave creature",slimes[0],p,5);var rb=sr.gameObject.AddComponent<Rigidbody2D>();rb.bodyType=RigidbodyType2D.Kinematic;rb.interpolation=RigidbodyInterpolation2D.Interpolate;Trigger(sr.gameObject,new Vector2(.75f,.5f),"Enemy");enemies.Add(new Enemy{body=rb,origin=p,phase=enemies.Count*2f,sr=sr});}
 
+public partial class LumenGame
+{
+    class Enemy
+    {
+        public Rigidbody2D body;
+        public Vector2 origin;
+        public float phase;
+        public float speed;
+        public SpriteRenderer sr;
+    }
+
+    void EnemyAt(Vector2 position)
+    {
+        // The first patrol on every stage demonstrates the faster prefab variant.
+        var enemy = assignmentSpawner.SpawnEnemy(position, GroupFor("Cave creature"), enemies.Count % 3 == 0);
+        enemies.Add(new Enemy
+        {
+            body = enemy.GetComponent<Rigidbody2D>(),
+            origin = position,
+            phase = enemies.Count * 2f,
+            speed = enemy.GetComponent<AssignmentEnemy>().PatrolSpeed,
+            sr = enemy.GetComponent<SpriteRenderer>()
+        });
+    }
 }
