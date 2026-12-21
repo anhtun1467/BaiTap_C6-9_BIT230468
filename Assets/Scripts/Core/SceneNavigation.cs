@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,6 +12,13 @@ public partial class LumenGame {
  Scene gameplayScene;
  bool loadingPresentation;
  string requestedPresentation;
+ int pendingStage;
+ Action initializeStage;
+
+ void QueueStage(int number, Action initialize) {
+  pendingStage = number;
+  initializeStage = initialize;
+ }
 
  public static string PageScenePath(int page) => "Assets/Scenes/UI/" + PageScenes[page] + ".unity";
  public static string StageScenePath(int number) => $"Assets/Scenes/Stages/Stage_{number:00}.unity";
@@ -40,18 +48,22 @@ public partial class LumenGame {
   return 1;
  }
 
- string DesiredScenePath() => started && !paused && !lost && !won
-  ? StageScenePath(stage) : PageScenePath((int)menuPage);
+ string DesiredScenePath() {
+  if (pendingStage != 0) return StageScenePath(pendingStage);
+  return started && !paused && !lost && !won ? StageScenePath(stage) : PageScenePath((int)menuPage);
+ }
 
  void SyncPresentation() {
   string path = DesiredScenePath();
-  if (loadingPresentation || requestedPresentation == path) return;
+  if (loadingPresentation || (requestedPresentation == path && initializeStage == null)) return;
   requestedPresentation = path;
   loadingPresentation = true;
   StartCoroutine(LoadPresentationSafely(path));
  }
 
  IEnumerator LoadPresentationSafely(string path) {
+  // Leave the fade-out frame before asking Unity to integrate a scene.
+  yield return null;
   using var steps = LoadPresentation(path);
   while (true) {
    object next;
@@ -71,6 +83,8 @@ public partial class LumenGame {
   Debug.LogException(error);
   loadingPresentation = false;
   sceneAction = null;
+  pendingStage = 0;
+  initializeStage = null;
   navigationMessage = "Không mở được màn chơi. Bạn có thể thử lại.";
   navigationMessageUntil = Time.unscaledTime + 6f;
   var home = SceneManager.GetSceneByPath(PageScenePath((int)MenuPage.Home));
@@ -87,17 +101,17 @@ public partial class LumenGame {
  }
  System.Collections.Generic.IEnumerator<object> LoadPresentation(string path) {
   // Keep the paused world resident while the pause, settings or result scene is active.
-  string worldPath = started ? StageScenePath(stage) : null;
+  string worldPath = pendingStage != 0 ? StageScenePath(pendingStage) : started ? StageScenePath(stage) : null;
   if (worldPath != null && worldPath != path) {
    var world = SceneManager.GetSceneByPath(worldPath);
    int worldIndex = SceneUtility.GetBuildIndexByScenePath(worldPath);
    if (!world.isLoaded && worldIndex >= 0)
-    yield return SceneManager.LoadSceneAsync(worldIndex, LoadSceneMode.Additive);
+    yield return SceneManager.LoadSceneAsync(worldPath, LoadSceneMode.Additive);
   }
   var next = SceneManager.GetSceneByPath(path);
   int sceneIndex = SceneUtility.GetBuildIndexByScenePath(path);
   if (!next.isLoaded && sceneIndex >= 0) {
-   yield return SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Additive);
+   yield return SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
    next = SceneManager.GetSceneByPath(path);
   }
   if (!next.isLoaded) {
@@ -111,7 +125,15 @@ public partial class LumenGame {
   if (SceneManager.GetActiveScene() != next && !SceneManager.SetActiveScene(next))
    throw new System.InvalidOperationException($"Cannot activate {path}");
 
-  // Level is a scene-owned root. Move it before unloading any prior scene.
+  if (initializeStage != null) {
+   // Build the level after the stage is active so Unity creates its objects in the owning scene.
+   var initialize = initializeStage;
+   initializeStage = null;
+   pendingStage = 0;
+   initialize();
+  }
+
+  // The previous world can stay resident while a pause or result screen is active.
   var owner = gameplayScene.isLoaded ? gameplayScene : next;
   if (level && level.scene != owner) SceneManager.MoveGameObjectToScene(level, owner);
 

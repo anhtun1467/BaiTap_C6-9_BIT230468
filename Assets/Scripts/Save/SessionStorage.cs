@@ -118,6 +118,11 @@ public partial class LumenGame
             return;
         }
 
+        QueueStage(data.map, () => RestoreStage(data));
+    }
+
+    void RestoreStage(SessionSaveData data)
+    {
         started = true;
         paused = false;
         Build(data.map, true);
@@ -147,11 +152,14 @@ public partial class LumenGame
     void StartMapNow(int number)
     {
         if (!CanPlay(number)) return;
-        started = true;
-        paused = false;
-        menuPage = MenuPage.Home;
-        Build(number, true);
-        if (!SaveProgress()) NotifySave(false, "");
+        QueueStage(number, () =>
+        {
+            started = true;
+            paused = false;
+            menuPage = MenuPage.Home;
+            Build(number, true);
+            if (!SaveProgress()) NotifySave(false, "");
+        });
     }
 
     void FinishMap()
